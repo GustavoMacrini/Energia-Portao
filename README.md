@@ -14,7 +14,7 @@ sendo aberto e fechado pelo controle remoto de sempre. Depois, a tomada desliga 
 - Funciona no Wi-Fi de casa, em outro Wi-Fi ou por dados móveis.
 - Não precisa de servidor próprio nem de computador ligado.
 - Mostra se a tomada está ligada, desligada ou sem conexão, e o tempo restante aproximado.
-- Não tem comando de desligar: quem desliga é a tomada.
+- Não tem comando de desligar: quem desliga é a tomada, pelo tempo definido no Smart Life.
 
 ## Tomada utilizada
 
@@ -41,9 +41,26 @@ desligamento, `switch_inching`.
 
 1. Conecte a tomada ao Wi-Fi pelo app **Smart Life**, com uma conta registrada (não use conta de
    convidado).
-2. Nas configurações da tomada, ative o desligamento automático (*inching*) com tempo suficiente
-   para o portão completar o movimento, com folga. Se o tempo acabar antes, o motor fica sem
-   energia no meio do caminho.
+2. Configure o tempo de energia, como explicado a seguir.
+
+#### Quanto tempo a energia fica ligada (Inching)
+
+Esse tempo é configurado **no Smart Life**, e não neste app. A função se chama **Inching**: é o
+tempo que a tomada fica ligada depois de receber **qualquer sinal para ligar**, seja deste app, do
+Smart Life ou do botão físico. Quando o tempo acaba, a tomada desliga sozinha.
+
+1. No Smart Life, abra a tomada e toque em **Timer**.
+2. Na barra de cima, escolha a aba **Inching**. Se ela não aparecer, deslize a barra para o lado.
+3. Ative a chave e escolha os minutos e os segundos.
+
+![Smart Life: tela da tomada com o botão Timer e aba Inching ativada com 5 minutos](docs/smartlife-inching.png)
+
+No exemplo, a energia fica ligada por 5 minutos a cada acionamento. Escolha um tempo suficiente para
+o portão completar o movimento, com folga: se acabar antes, o motor fica sem energia no meio do
+caminho.
+
+O Energia Portão lê esse tempo da tomada e o usa na contagem regressiva, sem ajuste no app. Se o
+Inching estiver desativado, a tomada **não desliga sozinha**, e o app mostra um aviso.
 
 ### 2. Obtenha as credenciais no site da Tuya
 
@@ -115,6 +132,8 @@ Period**). O Smart Life e o uso pela rede de casa não dependem dessa renovaçã
 | Nenhuma tomada neste projeto | Refaça o vínculo com o Smart Life e confira o data center |
 | O acesso pela internet venceu | Renove o IoT Core (passo 5) |
 | A tomada está sem energia ou sem Wi-Fi | Verifique a tomada e o roteador |
+| A energia acaba cedo ou tarde demais | Ajuste o tempo no Smart Life, em **Timer > Inching** |
+| O app avisa que o desligamento automático está desativado | Ative o **Inching** no Smart Life |
 | A tomada foi pareada de novo | Em **Ajustes**, toque em **Refazer conexão** |
 | Tempo restante desconhecido | A tomada foi ligada com o app fechado; a próxima vez será contada |
 
@@ -159,9 +178,9 @@ instalar por cima. Nunca coloque essa pasta no repositório.
 | DP | Código | Uso |
 |---|---|---|
 | 1 | `switch_1` | liga e informa o estado |
-| 43 | `switch_inching` | desligamento automático; `AQAF` = bytes `1, 0, 5` = ativo, 5 s |
+| 43 | `switch_inching` | Inching: 1 byte de ativação + 2 bytes com os segundos, em Base64 |
 
-O formato do DP 43 foi deduzido de um único valor, coerente com o desligamento medido na tomada.
+Formato do DP 43 confirmado na tomada com dois valores: `AQAF` (5 s) e `AQEs` (5 min).
 
 ### Futura Mi Band
 

@@ -53,6 +53,7 @@ class TuyaV35CodecTest {
     @Test fun `le o desligamento automatico`() {
         assertEquals(AutoOff(true, 5), TuyaDps.parseInching("AQAF"))
         assertEquals(AutoOff(true, 120), TuyaDps.parseInching("AQB4"))
+        assertEquals(AutoOff(true, 300), TuyaDps.parseInching("AQEs")) // lido da tomada com 5 min
         assertEquals(AutoOff(false, 5), TuyaDps.parseInching("AAAF"))
         assertNull(TuyaDps.parseInching("lixo!"))
         assertNull(TuyaDps.parseInching(null))
