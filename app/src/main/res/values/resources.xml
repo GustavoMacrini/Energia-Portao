@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Energia Portão</string>
+    <color name="icon_background">#12633A</color>
+    <style name="Theme.Kateluo" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

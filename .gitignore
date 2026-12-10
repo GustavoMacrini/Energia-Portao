@@ -1,0 +1,21 @@
+# Segredos: nunca versionar
+devices.json
+tinytuya.json
+tuya-raw.json
+snapshot.json
+*.jks
+*.keystore
+keystore.properties
+local.properties
+
+# Compilacao
+.gradle/
+build/
+__pycache__/
+
+# APKs: so o de release e publicado, para o botao de download do README
+apk/*
+!apk/energia-portao.apk
+
+# Descreve a rede da casa: fica so neste computador
+descoberta/RELATORIO.md
