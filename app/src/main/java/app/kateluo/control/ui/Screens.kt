@@ -125,6 +125,9 @@ private fun MainScreen(model: MainViewModel, config: PlugConfig, onSettings: () 
     val snapshot by model.snapshot.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.poll() } }
+    AskNotificationPermission(model)
+    // Confere as cercas da chegada automática sempre que o app é aberto.
+    LaunchedEffect(Unit) { model.syncArrival() }
 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(snapshot.timer) {
@@ -331,6 +334,12 @@ private fun SettingsScreen(model: MainViewModel, config: PlugConfig, onReconnect
         if (!duration.followPlug || snapshot.reading?.autoOff == null) ManualDuration(duration, model::saveDuration)
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        NotificationSection(model)
+
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        ArrivalSection(model)
+
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
         Section("Rede de casa (opcional)")
         Text(
             "Com o IP da tomada, o app fala direto com ela quando o Wi-Fi a alcança, mesmo sem internet. " +
@@ -477,18 +486,18 @@ private fun FormColumn(title: String, onBack: (() -> Unit)?, content: @Composabl
 }
 
 @Composable
-private fun Section(title: String) = Text(
+internal fun Section(title: String) = Text(
     title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
     modifier = Modifier.semantics { heading() },
 )
 
 @Composable
-private fun Note(text: String) = Text(
+internal fun Note(text: String) = Text(
     text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
 @Composable
-private fun Warning(text: String) = Text(
+internal fun Warning(text: String) = Text(
     text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error,
     textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp),
 )

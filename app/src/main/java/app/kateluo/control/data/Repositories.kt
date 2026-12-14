@@ -21,7 +21,8 @@ import kotlinx.coroutines.flow.map
 import org.json.JSONException
 import org.json.JSONObject
 
-private val Context.store by preferencesDataStore("config")
+/** Um único DataStore por arquivo: todos os repositórios usam este. */
+internal val Context.store by preferencesDataStore("config")
 
 /** Dados da tomada. Não é data class para que os segredos não apareçam em toString(). */
 class PlugConfig(
@@ -68,6 +69,13 @@ class SettingsRepository(context: Context, private val box: SecretBox = SecretBo
         store.edit { it[CONFIG] = sealed }
     }
 
+    /** Avisar por notificação quando a tomada liga. Ligado por padrão. */
+    val notifyOnTurnOn: Flow<Boolean> = store.data.map { it[NOTIFY] ?: true }.distinctUntilChanged()
+
+    suspend fun saveNotifyOnTurnOn(value: Boolean) {
+        store.edit { it[NOTIFY] = value }
+    }
+
     suspend fun saveDuration(value: DurationSetting) {
         store.edit {
             it[FOLLOW] = value.followPlug
@@ -95,6 +103,7 @@ class SettingsRepository(context: Context, private val box: SecretBox = SecretBo
         val CONFIG = stringPreferencesKey("config")
         val FOLLOW = booleanPreferencesKey("duration_follow_plug")
         val SECONDS = intPreferencesKey("duration_seconds")
+        val NOTIFY = booleanPreferencesKey("notify_on_turn_on")
     }
 }
 

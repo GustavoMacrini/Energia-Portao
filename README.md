@@ -15,6 +15,8 @@ sendo aberto e fechado pelo controle remoto de sempre. Depois, a tomada desliga 
 - Não precisa de servidor próprio nem de computador ligado.
 - Mostra se a tomada está ligada, desligada ou sem conexão, e o tempo restante aproximado.
 - Não tem comando de desligar: quem desliga é a tomada, pelo tempo definido no Smart Life.
+- Avisa por notificação sempre que liga a tomada. O Mi Fitness repassa o aviso para o relógio.
+- Opcional: **chegada automática**. Liga sozinho quando você volta para casa depois de um tempo fora.
 
 ## Tomada utilizada
 
@@ -118,7 +120,56 @@ Em **Ajustes > Rede de casa**, informe o IP da tomada, por exemplo `192.168.0.50
 lista de aparelhos conectados do roteador. Reserve esse IP no roteador (reserva DHCP) para ele não
 mudar. Quando o Wi-Fi alcança a tomada, o app fala direto com ela; senão, usa a internet.
 
-### 5. Renove o plano gratuito
+### 5. Opcional: avisos no relógio
+
+O app avisa sempre que a tomada é ligada, pelo botão ou pela chegada automática. O aviso vem
+**ativado por padrão**. Para desligá-lo, use **Ajustes > Avisos > Avisar quando o portão ligar**.
+No Android 13 ou mais novo, aceite o pedido de notificações ao abrir o app.
+
+Para ver o aviso no relógio, abra o **Mi Fitness** e entre em **Notificações de apps**. Ative o
+**Energia Portão**.
+
+### 6. Opcional: chegada automática
+
+Liga a tomada quando o celular volta para perto de casa, **só depois de ficar fora por um tempo**.
+A noite em casa e as saídas rápidas não ligam nada. O app não precisa estar aberto.
+
+Em **Ajustes > Chegada automática**:
+
+1. Toque em **Permitir localização**. Depois toque em **Permitir o tempo todo** e escolha essa
+   opção na tela do Android, com a localização precisa ligada.
+2. Toque em **Não restringir a bateria**. Em celulares Samsung, confira também em **Configurações >
+   Bateria > Limites de uso em segundo plano** que o app não está em "Apps em suspensão".
+3. Parado em frente ao portão, toque em **Marcar casa aqui**.
+4. Ajuste os três valores e toque em **Salvar** ao lado de cada um:
+
+   | Ajuste | Padrão | Limites |
+   |---|---|---|
+   | Distância de chegada | 250 m | 100 a 2.000 m |
+   | Distância de saída | 750 m | chegada + 100 m a 20.000 m |
+   | Tempo mínimo fora | 20 min | 1 a 1.440 min |
+5. Ative **Ligar ao chegar em casa**.
+
+Como funciona: o Android vigia duas cercas virtuais em volta da casa.
+
+- **Saída:** sair da cerca maior, com a distância de saída, marca a hora em que você saiu.
+- **Chegada:** entrar na cerca menor, com a distância de chegada, depois do tempo mínimo fora, liga
+  a tomada **uma única vez**.
+- **Volta cedo demais:** a saída é esquecida e nada é ligado.
+
+Os cuidados de sempre continuam: o comando de ligar é enviado uma vez só, nunca é reenviado, e
+não existe comando de desligar.
+
+- **Gasto:** quase nenhuma bateria e nenhum dado para vigiar a posição. Só o comando de ligar usa a
+  internet. Sem sinal na chegada, a tomada não liga, e o app avisa por notificação.
+- **Atraso:** o Android pode levar de alguns segundos a poucos minutos para perceber a chegada.
+  Se a tomada ligar tarde, aumente a distância.
+- **Parada forçada:** em **Configurações > Apps**, "Forçar parada" desativa a função até o app ser
+  aberto de novo. Fechar o app normalmente não atrapalha.
+- **Localização desligada:** o Android apaga as cercas e o app avisa. Ligue a localização e abra o
+  app para reativar.
+
+### 7. Renove o plano gratuito
 
 O teste gratuito do **IoT Core** tem prazo. Quando ele vence, o acesso pela internet para, e o app
 avisa. Para renovar, abra o IoT Core em platform.tuya.com e peça a extensão (**Extend Trial
@@ -130,18 +181,24 @@ Period**). O Smart Life e o uso pela rede de casa não dependem dessa renovaçã
 |---|---|
 | A Tuya recusou o acesso | Confira os dois códigos, o data center e as permissões do projeto |
 | Nenhuma tomada neste projeto | Refaça o vínculo com o Smart Life e confira o data center |
-| O acesso pela internet venceu | Renove o IoT Core (passo 5) |
+| O acesso pela internet venceu | Renove o IoT Core (passo 7) |
 | A tomada está sem energia ou sem Wi-Fi | Verifique a tomada e o roteador |
 | A energia acaba cedo ou tarde demais | Ajuste o tempo no Smart Life, em **Timer > Inching** |
 | O app avisa que o desligamento automático está desativado | Ative o **Inching** no Smart Life |
 | A tomada foi pareada de novo | Em **Ajustes**, toque em **Refazer conexão** |
 | Tempo restante desconhecido | A tomada foi ligada com o app fechado; a próxima vez será contada |
+| Chegada automática não ligou | Confira a localização "o tempo todo", a bateria sem restrição e se você ficou fora o tempo mínimo |
+| Chegada automática liga tarde | Aumente a distância de chegada em **Ajustes > Chegada automática** |
+| Saída marcada estando em casa | Aumente a distância de saída |
+| O aviso não aparece no relógio | Ative o Energia Portão em **Mi Fitness > Notificações de apps** |
 
 ## Limitações
 
 - A contagem é aproximada: começa no envio do comando e não lê o relógio interno da tomada.
 - O botão físico da tomada só é percebido com o app aberto.
 - O app nunca reenvia o comando sozinho. Um reenvio atrasado poderia energizar o motor fora de hora.
+- A chegada automática segue o **celular**, e não a moto ou o carro: ela só funciona se o celular
+  estiver com você. Ela também precisa do Google Play Services e de internet na chegada.
 
 ---
 
@@ -151,9 +208,11 @@ Kotlin, Jetpack Compose e nenhuma biblioteca de terceiros para falar com a Tuya.
 
 | Pasta | Conteúdo |
 |---|---|
-| `domain/` | regras, sem Android nem Tuya: `SmartPlug`, `RoutedPlug`, `PlugController`, contagem |
+| `domain/` | regras, sem Android nem Tuya: `SmartPlug`, `RoutedPlug`, `PlugController`, contagem, `ArrivalRules` |
 | `tuya/` | protocolo local 3.5 e API da nuvem |
-| `data/` | configuração cifrada, contagem salva, rede Wi-Fi |
+| `data/` | configuração cifrada, contagem salva, rede Wi-Fi, ajustes da chegada |
+| `location/` | cercas virtuais (Google Play Services) e receptores de eventos e de reinício |
+| `notify/` | notificações de acionamento |
 | `ui/` | telas |
 | `src/demo/` | tomada **simulada**, só para testar as telas |
 | `descoberta/` | scripts em Python usados para investigar o protocolo |
@@ -182,20 +241,21 @@ instalar por cima. Nunca coloque essa pasta no repositório.
 
 Formato do DP 43 confirmado na tomada com dois valores: `AQAF` (5 s) e `AQEs` (5 min).
 
-### Futura Mi Band
+### Acionamento
 
-Não implementada. O ponto de entrada é `KateluoApp.controller.turnOn()`, o mesmo do botão. Ele não
-depende da tela e já trata toque repetido e falta de confirmação. Faltaria um componente Android
-que receba a ação da pulseira e o chame. A viabilidade depende do modelo da pulseira.
+Todo pedido de ligar passa por `KateluoApp.turnOn(origem)`, que chama `PlugController.turnOn()` e
+avisa o resultado por notificação. O botão e a chegada automática usam esse mesmo caminho, que já
+trata toques repetidos e falta de confirmação.
 
 ### Testes
 
 | Teste | Resultado |
 |---|---|
-| 31 testes automatizados (regras, protocolo, nuvem) | passaram |
+| 44 testes automatizados (regras, chegada, protocolo, nuvem) | passaram |
 | Código do app, no PC, com a tomada real, pela rede local e pela nuvem | passou |
 | Tomada desliga sozinha após o comando, nas duas rotas | passou |
 | Telas e contagem após reabrir, no emulador Android 15 com tomada simulada | passou |
 | Celular físico com a tomada real, botão físico, Wi-Fi sem internet, Android 8 a 14 | **pendente** |
+| Chegada automática e avisos no relógio, num celular de verdade (versão 1.2) | **pendente** |
 
 `RealPlugTest` exercita a tomada real e fica desativado por padrão; as instruções estão no arquivo.

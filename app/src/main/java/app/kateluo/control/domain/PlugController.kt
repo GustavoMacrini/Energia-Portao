@@ -21,9 +21,26 @@ data class PlugSnapshot(
     val loaded: Boolean = false,
 )
 
+/** O que aconteceu em um pedido de ligar. */
+sealed interface TurnOnOutcome {
+    /** Ligou agora. [timer] é a contagem prevista, se a duração for conhecida. */
+    data class TurnedOn(val timer: TimerWindow?) : TurnOnOutcome
+
+    data object AlreadyOn : TurnOnOutcome
+
+    /** Pode ter ligado, mas não houve confirmação. Nada foi reenviado. */
+    data object Unconfirmed : TurnOnOutcome
+
+    /** Nada foi enviado. */
+    data class Failed(val problem: Problem) : TurnOnOutcome
+
+    /** Outro acionamento já estava em andamento; este pedido foi ignorado. */
+    data object Busy : TurnOnOutcome
+}
+
 /**
  * Caso de uso único do acionamento, sem dependência de interface.
- * A tela usa [turnOn]; uma futura Mi Band, por meio do celular, deve usar o mesmo método.
+ * O botão da tela e a chegada automática usam o mesmo [turnOn], por meio de KateluoApp.turnOn.
  */
 class PlugController(
     private val plug: SmartPlug,
@@ -48,19 +65,29 @@ class PlugController(
      * Liga a tomada, se estiver desligada. O resultado aparece em [snapshot].
      * Um toque durante outro acionamento é ignorado.
      */
-    suspend fun turnOn() {
-        if (!turningOn.compareAndSet(false, true)) return
+    suspend fun turnOn(): TurnOnOutcome {
+        if (!turningOn.compareAndSet(false, true)) return TurnOnOutcome.Busy
         _snapshot.update { it.copy(turningOn = true) }
         try {
-            mutex.withLock {
+            return mutex.withLock {
                 try {
                     when (val result = plug.turnOn()) {
-                        is TurnOnResult.Confirmed -> accept(result.reading, result.sentAt)
-                        is TurnOnResult.AlreadyOn -> accept(result.reading, null)
-                        is TurnOnResult.Unconfirmed -> fail(Problem.UNCONFIRMED)
+                        is TurnOnResult.Confirmed -> {
+                            accept(result.reading, result.sentAt)
+                            TurnOnOutcome.TurnedOn(_snapshot.value.timer)
+                        }
+                        is TurnOnResult.AlreadyOn -> {
+                            accept(result.reading, null)
+                            TurnOnOutcome.AlreadyOn
+                        }
+                        is TurnOnResult.Unconfirmed -> {
+                            fail(Problem.UNCONFIRMED)
+                            TurnOnOutcome.Unconfirmed
+                        }
                     }
                 } catch (e: PlugException) {
                     fail(e.problem)
+                    TurnOnOutcome.Failed(e.problem)
                 }
             }
         } finally {

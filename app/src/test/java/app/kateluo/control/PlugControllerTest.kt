@@ -12,6 +12,7 @@ import app.kateluo.control.domain.Route
 import app.kateluo.control.domain.SmartPlug
 import app.kateluo.control.domain.TimerStore
 import app.kateluo.control.domain.TimerWindow
+import app.kateluo.control.domain.TurnOnOutcome
 import app.kateluo.control.domain.TurnOnResult
 import app.kateluo.control.domain.formatDuration
 import kotlinx.coroutines.delay
@@ -80,6 +81,28 @@ class PlugControllerTest {
         val c = controller()
         repeat(5) { launch { c.turnOn() } }
         testScheduler.advanceUntilIdle()
+        assertEquals(1, plug.sends)
+    }
+
+    @Test fun `o resultado diz o que aconteceu, para o aviso`() = runTest {
+        plug.clock = now
+        val c = controller()
+        assertEquals(TurnOnOutcome.TurnedOn(TimerWindow(now, now + 120_000)), c.turnOn())
+        assertEquals(TurnOnOutcome.AlreadyOn, c.turnOn())
+        plug.state = PowerState.OFF
+        plug.down = Problem.NO_CONNECTION
+        assertEquals(TurnOnOutcome.Failed(Problem.NO_CONNECTION), c.turnOn())
+        plug.down = null
+        plug.confirm = false
+        assertEquals(TurnOnOutcome.Unconfirmed, c.turnOn())
+    }
+
+    @Test fun `pedido durante outro acionamento e ignorado`() = runTest {
+        val c = controller()
+        val outcomes = mutableListOf<TurnOnOutcome>()
+        repeat(3) { launch { outcomes += c.turnOn() } }
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, outcomes.count { it == TurnOnOutcome.Busy })
         assertEquals(1, plug.sends)
     }
 

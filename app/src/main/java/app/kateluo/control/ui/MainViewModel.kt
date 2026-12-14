@@ -5,10 +5,15 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.kateluo.control.KateluoApp
 import app.kateluo.control.data.PlugConfig
+import app.kateluo.control.domain.ArrivalSettings
+import app.kateluo.control.domain.ArrivalState
 import app.kateluo.control.domain.DurationSetting
+import app.kateluo.control.domain.HomePlace
 import app.kateluo.control.domain.PlugException
 import app.kateluo.control.domain.Problem
 import app.kateluo.control.domain.Route
+import app.kateluo.control.location.RegisterResult
+import app.kateluo.control.notify.Origin
 import app.kateluo.control.tuya.CloudCredentials
 import app.kateluo.control.tuya.CloudDevice
 import app.kateluo.control.tuya.TuyaCloud
@@ -45,6 +50,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val duration: StateFlow<DurationSetting> = app.settings.duration
         .stateIn(viewModelScope, SharingStarted.Eagerly, DurationSetting())
 
+    val notifyOnTurnOn: StateFlow<Boolean> = app.settings.notifyOnTurnOn
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun saveNotifyOnTurnOn(value: Boolean) = viewModelScope.launch { app.settings.saveNotifyOnTurnOn(value) }
+
+    val arrivalSettings: StateFlow<ArrivalSettings> = app.arrival.repository.settings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ArrivalSettings())
+    val arrivalState: StateFlow<ArrivalState> = app.arrival.repository.state
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ArrivalState())
+    private val _arrivalStatus = MutableStateFlow<RegisterResult?>(null)
+    val arrivalStatus: StateFlow<RegisterResult?> = _arrivalStatus.asStateFlow()
+    private val _locating = MutableStateFlow(false)
+    val locating: StateFlow<Boolean> = _locating.asStateFlow()
+    private val _locateFailed = MutableStateFlow(false)
+    val locateFailed: StateFlow<Boolean> = _locateFailed.asStateFlow()
+    val geofences get() = app.arrival.geofences
+    val notifier get() = app.notifier
+
     private val _setup = MutableStateFlow(SetupState())
     val setup: StateFlow<SetupState> = _setup.asStateFlow()
     private var pendingCredentials: CloudCredentials? = null
@@ -62,7 +85,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun turnOn() = viewModelScope.launch { controller.turnOn() }
+    fun turnOn() = viewModelScope.launch { app.turnOn(Origin.BUTTON) }
+
+    /** Confere as cercas: ao abrir o app e ao voltar das telas de permissão do Android. */
+    fun syncArrival() = viewModelScope.launch { _arrivalStatus.value = app.arrival.sync() }
+
+    fun saveArrival(value: ArrivalSettings) = viewModelScope.launch {
+        _arrivalStatus.value = app.arrival.save(value)
+    }
+
+    /** Marca a posição atual como a casa. Feito parado em frente ao portão. */
+    fun markHome() {
+        if (_locating.value) return
+        _locating.value = true
+        _locateFailed.value = false
+        viewModelScope.launch {
+            try {
+                val location = app.arrival.geofences.currentLocation()
+                if (location == null) {
+                    _locateFailed.value = true
+                } else {
+                    val home = HomePlace(location.latitude, location.longitude, location.accuracy)
+                    val current = app.arrival.repository.currentSettings()
+                    _arrivalStatus.value = app.arrival.save(current.copy(home = home))
+                }
+            } finally {
+                _locating.value = false
+            }
+        }
+    }
 
     fun refresh() = viewModelScope.launch { controller.refresh() }
 
